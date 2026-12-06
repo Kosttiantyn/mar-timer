@@ -443,7 +443,8 @@ document.addEventListener('keydown', (e) => {
 renderTeas(); renderSteps(); renderEditor(); loop();
 
 if ('serviceWorker' in navigator){
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js')
+    .then((r) => r.update()).catch(()=>{}));
 }
 </script>
 </body>
