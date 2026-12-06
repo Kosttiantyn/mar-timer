@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Mary Time</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16130f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mary Time">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" href="./icon-180.png">
+<style>
+  :root{
+    --bg:#16130f; --surface:rgba(255,255,255,.05); --surface-2:rgba(255,255,255,.08);
+    --line:rgba(255,255,255,.10); --text:#f3ede4; --muted:#9b9189;
+    --amber:#e2a454; --amber-soft:rgba(226,164,84,.16); --green:#95b47f; --red:#dd7350;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg); color:var(--text); overflow:hidden;
+    font-family:ui-rounded,-apple-system,BlinkMacSystemFont,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;
+    -webkit-user-select:none;user-select:none; touch-action:manipulation;
+    font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:radial-gradient(90% 60% at 50% 12%,rgba(226,164,84,.10),transparent 70%);
+  }
+  #app{
+    position:relative;z-index:1;display:flex;flex-direction:column;height:100dvh;
+    padding:max(10px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom));
+    max-width:560px;margin:0 auto;
+  }
+  /* ---- header ---- */
+  header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:4px 2px 10px}
+  h1{font-size:17px;font-weight:650;margin:0;letter-spacing:.2px}
+  #sessionTime{font-size:13px;color:var(--muted);font-weight:500}
+  #teas{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none;scroll-snap-type:x proximity}
+  #teas::-webkit-scrollbar{display:none}
+  .tea{
+    flex:0 0 auto;scroll-snap-align:center;border:1px solid var(--line);background:var(--surface);
+    color:var(--muted);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:550;
+    white-space:nowrap;cursor:pointer;transition:.15s;
+  }
+  .tea[aria-selected="true"]{background:var(--amber-soft);border-color:rgba(226,164,84,.45);color:var(--amber)}
+  /* ---- dial ---- */
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:2px}
+  .dial{position:relative;height:min(76vw,320px);max-height:100%;width:auto;aspect-ratio:1;
+        appearance:none;-webkit-appearance:none;background:none;border:0;padding:0;margin:0;
+        color:inherit;font:inherit;cursor:pointer;display:block;transition:transform .12s}
+  .dial:active{transform:scale(.975)}
+  .dial:focus-visible{outline:2px solid var(--amber);outline-offset:10px;border-radius:50%}
+  .dial svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+  .track{fill:none;stroke:rgba(255,255,255,.07);stroke-width:10}
+  .prog{fill:none;stroke:var(--amber);stroke-width:10;stroke-linecap:round;
+        transition:stroke .4s ease;filter:drop-shadow(0 0 14px rgba(226,164,84,.35))}
+  .dial.hot .prog{stroke:var(--red);filter:drop-shadow(0 0 16px rgba(221,115,80,.45))}
+  .dial.fin .prog{stroke:var(--green);filter:drop-shadow(0 0 18px rgba(149,180,127,.5))}
+  .face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+  #big{font-size:clamp(54px,17vw,74px);font-weight:300;line-height:1;letter-spacing:-2px}
+  #stepName{font-size:15px;font-weight:600;color:var(--amber);letter-spacing:.3px}
+  #action{margin-top:4px;font-size:12.5px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+          color:var(--amber);background:var(--amber-soft);border:1px solid rgba(226,164,84,.32);
+          padding:5px 15px;border-radius:999px;line-height:1;transition:.2s}
+  .dial.fin #action{color:var(--green);background:rgba(149,180,127,.15);border-color:rgba(149,180,127,.38)}
+  .dial.hot #action{color:var(--red);background:rgba(221,115,80,.14);border-color:rgba(221,115,80,.34)}
+  .dial.fin #big{color:var(--green)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+  .dial.fin .face{animation:pulse 1.1s ease-in-out infinite}
+  @supports (container-type:size){
+    .dial{container-type:size}
+    #big{font-size:26cqmin} #stepName{font-size:5.4cqmin}
+    #action{font-size:4.2cqmin;padding:1.9cqmin 5.2cqmin;letter-spacing:.5cqmin}
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  /* ---- steps strip ---- */
+  #steps{display:flex;gap:7px;overflow-x:auto;padding:14px 2px 10px;scrollbar-width:none;scroll-snap-type:x proximity}
+  #steps::-webkit-scrollbar{display:none}
+  .step{
+    flex:0 0 auto;scroll-snap-align:center;min-width:56px;border:1px solid var(--line);
+    background:var(--surface);border-radius:14px;padding:7px 10px 8px;text-align:center;cursor:pointer;transition:.15s;
+  }
+  .step .n{font-size:10.5px;color:var(--muted);font-weight:600;letter-spacing:.4px;text-transform:uppercase}
+  .step .t{font-size:15px;font-weight:600;margin-top:2px}
+  .step[data-state="cur"]{border-color:rgba(226,164,84,.55);background:var(--amber-soft)}
+  .step[data-state="cur"] .t,.step[data-state="cur"] .n{color:var(--amber)}
+  .step[data-state="done"]{opacity:.42}
+  .step[data-state="done"] .t::after{content:" ✓";color:var(--green)}
+  /* ---- controls ---- */
+  /* ---- footer / panel ---- */
+  .bar{display:flex;gap:8px;justify-content:center;padding-bottom:2px}
+  .link{background:none;border:none;color:var(--muted);font-size:13px;font-weight:550;padding:8px 10px;cursor:pointer;font-family:inherit}
+  .link[aria-pressed="true"]{color:var(--amber)}
+  #scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .22s;z-index:8}
+  #scrim.on{opacity:1;pointer-events:auto}
+  #panel{position:fixed;left:0;right:0;bottom:0;z-index:9;max-width:560px;margin:0 auto;background:#1e1915;
+         border-top:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:0 -18px 50px rgba(0,0,0,.45);
+         padding:8px 16px max(18px,env(safe-area-inset-bottom));max-height:80dvh;overflow-y:auto;
+         -webkit-overflow-scrolling:touch;transform:translateY(102%);transition:transform .26s cubic-bezier(.3,.8,.3,1)}
+  #panel.open{transform:translateY(0)}
+  .grab{width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.22);margin:4px auto 14px}
+  .sheetTitle{font-size:15px;font-weight:650;margin:0 0 12px;padding-left:2px}
+  .rowlist{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}
+  .row{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:7px 8px 7px 13px}
+  .row .lbl{flex:1;font-size:14px;font-weight:550}
+  .row .val{font-size:15px;font-weight:650;min-width:52px;text-align:right;color:var(--amber)}
+  .adj{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);
+       color:var(--text);font-size:17px;font-weight:600;cursor:pointer;line-height:1;font-family:inherit}
+  .adj:active{transform:scale(.92)}
+  .adj.del{color:var(--muted);font-size:15px}
+  .wide{width:100%;padding:12px;border-radius:13px;border:1px dashed var(--line);background:none;
+        color:var(--muted);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:12px}
+  .toggles{display:flex;flex-direction:column;gap:7px}
+  .tg{display:flex;align-items:center;justify-content:space-between;background:var(--surface);
+      border:1px solid var(--line);border-radius:13px;padding:11px 14px;font-size:14px;font-weight:550;cursor:pointer}
+  .sw{width:44px;height:26px;border-radius:999px;background:rgba(255,255,255,.14);position:relative;transition:.2s;flex:0 0 auto}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+  .tg[aria-pressed="true"] .sw{background:var(--amber)}
+  .tg[aria-pressed="true"] .sw::after{transform:translateX(18px)}
+  .note{font-size:12px;color:var(--muted);line-height:1.5;padding:10px 2px 2px}
+  #flash{position:fixed;inset:0;background:var(--green);opacity:0;pointer-events:none;z-index:5;transition:opacity .18s}
+  #flash.on{opacity:.2}
+</style>
+</head>
+<body>
+<div id="flash"></div>
+<div id="scrim"></div>
+<div id="app">
+  <header>
+    <h1>Mary Time</h1>
+    <span id="sessionTime"></span>
+  </header>
+
+  <div id="teas" role="tablist"></div>
+
+  <div class="stage">
+    <button class="dial" id="dial" aria-label="Старт або пауза">
+      <svg viewBox="0 0 200 200">
+        <circle class="track" cx="100" cy="100" r="88"></circle>
+        <circle class="prog" id="prog" cx="100" cy="100" r="88"></circle>
+      </svg>
+      <div class="face">
+        <div id="stepName">Пролив 1</div>
+        <div id="big">20</div>
+        <div id="action">Старт</div>
+      </div>
+    </button>
+  </div>
+
+  <div id="steps"></div>
+
+  <div class="bar">
+    <button class="link" id="tglPanel" aria-pressed="false">Налаштувати</button>
+    <button class="link" id="resetAll">Нова сесія</button>
+  </div>
+
+  <div id="panel" role="dialog" aria-label="Налаштування">
+    <div class="grab"></div>
+    <p class="sheetTitle">Час проливів</p>
+    <div class="rowlist" id="editRows"></div>
+    <button class="wide" id="addPour">+ додати пролив</button>
+    <div class="toggles">
+      <button class="tg" id="tgRinse" aria-pressed="false"><span>Промивка перед першим проливом</span><span class="sw"></span></button>
+      <button class="tg" id="tgSound" aria-pressed="true"><span>Звук сигналу</span><span class="sw"></span></button>
+      <button class="tg" id="tgAwake" aria-pressed="true"><span>Не гасити екран</span><span class="sw"></span></button>
+      <button class="wide" id="restore" style="margin:4px 0 0">Повернути стандартний час</button>
+    </div>
+    <p class="note">Час підібрано під ґунфу-ча: ~5 г на 100 мл. Тисни «−/+» щоб підігнати під свій смак — зміни збережуться на цьому пристрої.</p>
+    <button class="wide" id="closePanel" style="border-style:solid;color:var(--text);margin-bottom:0">Готово</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+const PRESETS = [
+  { id:'shu',    name:'Шу пуер',    pours:[10,10,15,20,25,35,45,60] },
+  { id:'sheng',  name:'Шен пуер',   pours:[8,10,12,15,20,30,40,55] },
+  { id:'tgy',    name:'Те Ґуань Їнь', pours:[20,20,25,30,40,55,70] },
+  { id:'yan',    name:'Улун скельний', pours:[15,20,25,30,40,50,65] },
+  { id:'red',    name:'Червоний',   pours:[10,15,20,25,35,45,60] },
+  { id:'green',  name:'Зелений',    pours:[20,25,30,40,55] },
+  { id:'white',  name:'Білий',      pours:[25,30,40,55,70,90] },
+  { id:'gaba',   name:'Габа',       pours:[20,25,30,40,50] },
+  { id:'west',   name:'Чайник',     pours:[180,240] },
+  { id:'custom', name:'Своє',       pours:[30,40,50] }
+];
+
+const KEY = 'cha-timer-v1';
+let store = { overrides:{}, rinse:{}, sound:true, awake:true, last:'shu' };
+try { const r = localStorage.getItem(KEY); if (r) store = Object.assign(store, JSON.parse(r)); } catch(e){}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(store)); } catch(e){} }
+
+const S = {
+  preset: PRESETS.find(p => p.id === store.last) ? store.last : 'shu',
+  i: 0, phase: 'idle', endAt: 0, remain: 0, done: new Set(),
+  sessionStart: null, lastTick: -1
+};
+
+const el = (id) => document.getElementById(id);
+const preset = () => PRESETS.find(p => p.id === S.preset);
+const pours  = () => (store.overrides[S.preset] || preset().pours).slice();
+const rinseOn = () => !!store.rinse[S.preset];
+
+function steps(){
+  const list = pours().map((s, n) => ({ label:'Пролив ' + (n+1), short:String(n+1), sec:s }));
+  if (rinseOn()) list.unshift({ label:'Промивка', short:'П', sec:5 });
+  return list;
+}
+const cur = () => steps()[S.i] || steps()[0];
+
+/* ---------- sound ---------- */
+let ac = null;
+function audio(){
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return null; } }
+  if (ac.state === 'suspended') ac.resume().catch(()=>{});
+  return ac;
+}
+function tone(freq, dur, vol, type, delay){
+  const c = audio(); if (!c || !store.sound) return;
+  const t0 = c.currentTime + (delay || 0);
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+const tick = () => tone(1180, 0.07, 0.10, 'sine', 0);
+function bell(){
+  tone(523.25, 1.8, 0.30, 'sine', 0);
+  tone(784.00, 1.5, 0.18, 'sine', 0.02);
+  tone(1046.5, 1.1, 0.10, 'sine', 0.04);
+  tone(392.00, 2.2, 0.14, 'sine', 0);
+  try { if (navigator.vibrate) navigator.vibrate([90, 70, 90]); } catch(e){}
+}
+
+/* ---------- wake lock ---------- */
+let lock = null;
+async function wake(on){
+  try {
+    if (on && store.awake && 'wakeLock' in navigator) { if (!lock) lock = await navigator.wakeLock.request('screen'); }
+    else if (lock) { await lock.release(); lock = null; }
+  } catch(e){ lock = null; }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && S.phase === 'running') wake(true);
+});
+
+/* ---------- formatting ---------- */
+function fmt(ms){
+  const s = Math.max(0, ms / 1000);
+  if (s >= 60) { const m = Math.floor(s / 60); return m + ':' + String(Math.floor(s % 60)).padStart(2,'0'); }
+  if (s < 10 && S.phase === 'running') return s.toFixed(1);
+  return String(Math.ceil(s));
+}
+function human(sec){ return sec >= 60 ? Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0') : sec + ' с'; }
+
+/* ---------- render ---------- */
+function renderTeas(){
+  el('teas').innerHTML = PRESETS.map(p =>
+    '<button class="tea" role="tab" data-id="' + p.id + '" aria-selected="' + (p.id === S.preset) + '">' + p.name + '</button>'
+  ).join('');
+}
+function renderSteps(){
+  const st = steps();
+  el('steps').innerHTML = st.map((s, n) =>
+    '<button class="step" data-i="' + n + '" data-state="' +
+    (n === S.i ? 'cur' : (S.done.has(n) ? 'done' : 'todo')) + '">' +
+    '<div class="n">' + (s.short === 'П' ? 'ПРОМ' : s.short) + '</div><div class="t">' + human(s.sec) + '</div></button>'
+  ).join('');
+  const act = el('steps').querySelector('[data-state="cur"]');
+  if (act) act.scrollIntoView({ block:'nearest', inline:'center', behavior:'smooth' });
+}
+function renderEditor(){
+  const p = pours();
+  el('editRows').innerHTML = p.map((s, n) =>
+    '<div class="row"><span class="lbl">Пролив ' + (n+1) + '</span>' +
+    '<span class="val">' + human(s) + '</span>' +
+    '<button class="adj" data-act="minus" data-n="' + n + '">−</button>' +
+    '<button class="adj" data-act="plus" data-n="' + n + '">+</button>' +
+    '<button class="adj del" data-act="del" data-n="' + n + '">✕</button></div>'
+  ).join('');
+  el('tgRinse').setAttribute('aria-pressed', String(rinseOn()));
+  el('tgSound').setAttribute('aria-pressed', String(!!store.sound));
+  el('tgAwake').setAttribute('aria-pressed', String(!!store.awake));
+}
+const C = 2 * Math.PI * 88;
+function paint(){
+  const total = cur().sec * 1000;
+  let left = S.phase === 'running' ? S.endAt - Date.now()
+           : S.phase === 'done'    ? 0
+           : (S.remain || total);
+  if (left < 0) left = 0;
+
+  el('big').textContent = S.phase === 'done' ? '0' : fmt(left);
+  el('stepName').textContent = cur().label;
+
+  const d = el('dial');
+  d.classList.toggle('fin', S.phase === 'done');
+  d.classList.toggle('hot', S.phase === 'running' && left <= 5000);
+  el('prog').style.strokeDasharray = C;
+  el('prog').style.strokeDashoffset = C * (1 - (total ? left / total : 0));
+
+  const nxt = S.i + 1 < steps().length;
+  el('action').textContent = S.phase === 'running' ? 'Пауза'
+                           : S.phase === 'paused'  ? 'Далі'
+                           : S.phase === 'done'    ? (nxt ? 'Наступний' : 'Спочатку')
+                           : 'Старт';
+
+  if (S.sessionStart){
+    const t = Math.floor((Date.now() - S.sessionStart) / 1000);
+    el('sessionTime').textContent = 'сесія ' + Math.floor(t/60) + ':' + String(t%60).padStart(2,'0');
+  } else el('sessionTime').textContent = '';
+}
+
+/* ---------- loop ---------- */
+function loop(){
+  if (S.phase === 'running'){
+    const left = S.endAt - Date.now();
+    const secLeft = Math.ceil(left / 1000);
+    if (secLeft <= 3 && secLeft >= 1 && secLeft !== S.lastTick){ S.lastTick = secLeft; tick(); }
+    if (left <= 0) finish();
+  }
+  paint();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- actions ---------- */
+function start(){
+  audio();
+  if (S.phase === 'done'){ advance(); }
+  if (!S.sessionStart) S.sessionStart = Date.now();
+  const total = cur().sec * 1000;
+  S.endAt = Date.now() + (S.remain || total);
+  S.remain = 0; S.lastTick = -1; S.phase = 'running';
+  wake(true);
+}
+function pause(){
+  S.remain = Math.max(0, S.endAt - Date.now());
+  S.phase = 'paused'; wake(false);
+}
+function finish(){
+  S.phase = 'done'; S.remain = 0; S.done.add(S.i);
+  bell(); wake(false);
+  const f = el('flash'); f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 220);
+  renderSteps();
+}
+function advance(){
+  if (S.i + 1 < steps().length) S.i++; else { S.i = 0; S.done.clear(); }
+  S.remain = 0; S.phase = 'idle'; renderSteps();
+}
+function goTo(n){
+  S.i = Math.max(0, Math.min(n, steps().length - 1));
+  S.remain = 0; S.phase = 'idle'; wake(false); renderSteps();
+}
+function hardReset(){
+  S.i = 0; S.remain = 0; S.phase = 'idle'; S.done.clear(); S.sessionStart = null;
+  wake(false); renderSteps();
+}
+
+/* ---------- events ---------- */
+el('dial').addEventListener('click', () => {
+  if (S.phase === 'running') pause();
+  else if (S.phase === 'done'){ advance(); start(); }
+  else start();
+});
+el('resetAll').addEventListener('click', hardReset);
+
+el('teas').addEventListener('click', (e) => {
+  const b = e.target.closest('.tea'); if (!b) return;
+  S.preset = b.dataset.id; store.last = S.preset; save();
+  hardReset(); renderTeas(); renderEditor();
+});
+el('steps').addEventListener('click', (e) => {
+  const b = e.target.closest('.step'); if (!b) return;
+  goTo(+b.dataset.i);
+});
+function sheet(open){
+  el('panel').classList.toggle('open', open);
+  el('scrim').classList.toggle('on', open);
+  el('tglPanel').setAttribute('aria-pressed', String(open));
+}
+el('tglPanel').addEventListener('click', () => sheet(!el('panel').classList.contains('open')));
+el('scrim').addEventListener('click', () => sheet(false));
+el('closePanel').addEventListener('click', () => sheet(false));
+el('editRows').addEventListener('click', (e) => {
+  const b = e.target.closest('.adj'); if (!b) return;
+  const n = +b.dataset.n, p = pours();
+  const stepSize = p[n] >= 60 ? 15 : 5;
+  if (b.dataset.act === 'plus')  p[n] = Math.min(900, p[n] + stepSize);
+  if (b.dataset.act === 'minus') p[n] = Math.max(3, p[n] - stepSize);
+  if (b.dataset.act === 'del'){ if (p.length <= 1) return; p.splice(n, 1); }
+  store.overrides[S.preset] = p; save();
+  if (S.i >= steps().length) S.i = steps().length - 1;
+  S.remain = 0; renderEditor(); renderSteps(); 
+});
+el('addPour').addEventListener('click', () => {
+  const p = pours(); const last = p[p.length - 1] || 20;
+  p.push(Math.min(900, last + (last >= 60 ? 30 : 10)));
+  store.overrides[S.preset] = p; save(); renderEditor(); renderSteps();
+});
+el('restore').addEventListener('click', () => {
+  delete store.overrides[S.preset]; save(); hardReset(); renderEditor();
+});
+el('tgRinse').addEventListener('click', () => {
+  store.rinse[S.preset] = !rinseOn(); save(); hardReset(); renderEditor();
+});
+el('tgSound').addEventListener('click', () => {
+  store.sound = !store.sound; save(); renderEditor(); if (store.sound){ audio(); tick(); }
+});
+el('tgAwake').addEventListener('click', () => {
+  store.awake = !store.awake; save(); renderEditor(); wake(S.phase === 'running');
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Escape') sheet(false);
+  if (e.code === 'Space'){ e.preventDefault(); el('dial').click(); }
+  if (e.code === 'ArrowRight') goTo(S.i + 1);
+  if (e.code === 'ArrowLeft')  goTo(S.i - 1);
+});
+
+renderTeas(); renderSteps(); renderEditor(); loop();
+
+if ('serviceWorker' in navigator){
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
