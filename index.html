@@ -131,6 +131,8 @@
   .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
   .tg[aria-pressed="true"] .sw{background:var(--amber)}
   .tg[aria-pressed="true"] .sw::after{transform:translateX(18px)}
+  .tg[hidden],.wide[hidden]{display:none}
+  a.wide{display:block;text-align:center;text-decoration:none;box-sizing:border-box}
   .note{font-size:12px;color:var(--muted);line-height:1.5;padding:10px 2px 2px}
   #flash{position:fixed;inset:0;background:var(--green);opacity:0;pointer-events:none;z-index:5;transition:opacity .18s}
   #flash.on{opacity:.2}
@@ -177,7 +179,10 @@
     <button class="tg" id="tgSound" aria-pressed="true"><span>Звук сигналу</span><span class="sw"></span></button>
     <button class="tg" id="tgAwake" aria-pressed="true"><span>Не гасити екран</span><span class="sw"></span></button>
     <button class="wide" id="testSound" style="margin:4px 0 0">Перевірити звук</button>
+    <button class="tg" id="tgPush" aria-pressed="true" hidden><span>Сповіщення в Telegram</span><span class="sw"></span></button>
+    <a class="wide" id="pushLink" href="https://t.me/MaryTimeTeaBot" target="_blank" rel="noopener" style="margin:0;color:var(--amber)">Підключити сповіщення в Telegram</a>
   </div>
+  <p class="note" id="pushNote" style="padding-top:8px"></p>
   <p class="note">Час підібрано під ґунфу-ча: 1 г на 20 мл. Під час сесії торкнись поточного пролива на стрічці, щоб поправити його час.</p>
   <button class="wide" id="closePanel" style="border-style:solid;color:var(--text);margin-bottom:0">Готово</button>
 </div>
@@ -289,7 +294,66 @@ async function wake(on){
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && S.phase === 'running') wake(true);
+  if (document.visibilityState === 'visible' && !push.linked && push.waiting) checkPush();
+  syncPush(document.visibilityState !== 'visible');
 });
+
+/* ---------- сповіщення в Telegram ----------
+   Коли застосунок згорнутий або екран заблоковано, iOS не дає грати звук.
+   Поки пролив іде, просимо бота запланувати повідомлення на кінець; якщо
+   сторінка видима й дзвонить сама, скасовуємо його перед кінцем. */
+const PUSH_API = 'https://mary-time-bot.marytime-bot.workers.dev/api/';
+const PUSH_KEY = 'mary-push-v1';
+let push = { token:'', linked:false, on:true, waiting:false };
+try { const r = localStorage.getItem(PUSH_KEY); if (r) push = Object.assign(push, JSON.parse(r)); } catch(e){}
+push.waiting = false;
+function savePush(){ try { localStorage.setItem(PUSH_KEY, JSON.stringify({ token:push.token, linked:push.linked, on:push.on })); } catch(e){} }
+if (!push.token){
+  try {
+    const b = crypto.getRandomValues(new Uint8Array(24));
+    push.token = btoa(String.fromCharCode.apply(null, b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    savePush();
+  } catch(e){}
+}
+function api(path, extra, beacon){
+  const data = JSON.stringify(Object.assign({ token:push.token }, extra || {}));
+  if (beacon && navigator.sendBeacon){
+    try { if (navigator.sendBeacon(PUSH_API + path, new Blob([data], { type:'text/plain' }))) return Promise.resolve(null); } catch(e){}
+  }
+  // тіло text/plain — простий CORS-запит без preflight
+  return fetch(PUSH_API + path, { method:'POST', body:data, keepalive:true })
+    .then(r => r.json()).catch(() => null);
+}
+let pushedAt = 0;   // кінець проливу, на який зараз заплановано повідомлення (0 — нічого)
+function syncPush(beacon){
+  const vis = document.visibilityState === 'visible';
+  const want = push.linked && push.on && S.phase === 'running' && !(vis && S.endAt - Date.now() < 1500) ? S.endAt : 0;
+  if (want === pushedAt) return;
+  pushedAt = want;
+  if (want) api('schedule', { at:want, tea:preset().name, step:cur().label }, beacon);
+  else api('cancel', null, beacon);
+}
+function checkPush(){
+  if (!push.token) return;
+  api('status').then((r) => {
+    if (!r || typeof r.linked !== 'boolean') return;
+    if (r.linked !== push.linked){ push.linked = r.linked; if (r.linked) push.on = true; savePush(); }
+    if (r.linked) push.waiting = false;
+    renderPush();
+  });
+}
+function renderPush(){
+  const ok = push.linked && !!push.token;
+  el('tgPush').hidden = !ok;
+  el('pushLink').hidden = ok || !push.token;
+  el('tgPush').setAttribute('aria-pressed', String(!!push.on));
+  if (push.token) el('pushLink').href = 'https://t.me/MaryTimeTeaBot?start=n_' + push.token;
+  el('pushNote').textContent = !push.token ? 'Сповіщення в Telegram недоступні в цьому браузері.'
+    : ok ? (push.on ? 'Коли застосунок згорнутий або екран заблоковано, бот напише в Telegram, щойно пролив готовий.'
+                    : 'Сповіщення вимкнені: повідомлень у Telegram не буде.')
+    : push.waiting ? 'Чекаю підтвердження від бота… Повернись сюди, коли він відповість.'
+    : 'Коли застосунок згорнутий або екран заблоковано, звук не лунає. Бот @MaryTimeTeaBot може написати в Telegram, щойно пролив готовий (спершу треба з ним познайомитися).';
+}
 
 /* ---------- formatting ---------- */
 function fmt(ms){
@@ -358,6 +422,7 @@ function loop(){
     if (secLeft <= 3 && secLeft >= 1 && secLeft !== S.lastTick){ S.lastTick = secLeft; tick(); }
     if (left <= 0) finish();
   }
+  syncPush(false);
   paint();
   requestAnimationFrame(loop);
 }
@@ -429,7 +494,10 @@ function aboutSheet(open){
   el('about').classList.toggle('open', open);
   el('scrim').classList.toggle('on', open);
 }
-el('tglPanel').addEventListener('click', () => sheet(!el('panel').classList.contains('open')));
+el('tglPanel').addEventListener('click', () => {
+  const open = !el('panel').classList.contains('open');
+  sheet(open); if (open && push.token && !push.linked) checkPush();
+});
 el('scrim').addEventListener('click', () => { sheet(false); aboutSheet(false); });
 el('tglAbout').addEventListener('click', () => aboutSheet(!el('about').classList.contains('open')));
 el('closeAbout').addEventListener('click', () => aboutSheet(false));
@@ -480,6 +548,8 @@ el('tgSound').addEventListener('click', () => {
   store.sound = !store.sound; save(); renderEditor(); if (store.sound){ audio(); tick(); }
 });
 el('testSound').addEventListener('click', () => { audio(); alarm(); });
+el('pushLink').addEventListener('click', () => { push.waiting = true; renderPush(); });
+el('tgPush').addEventListener('click', () => { push.on = !push.on; savePush(); renderPush(); });
 el('tgAwake').addEventListener('click', () => {
   store.awake = !store.awake; save(); renderEditor(); wake(S.phase === 'running');
 });
@@ -491,7 +561,8 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'ArrowLeft')  goTo(S.i - 1);
 });
 
-renderTeas(); renderSteps(); renderEditor(); loop();
+renderTeas(); renderSteps(); renderEditor(); renderPush(); loop();
+if (push.token && push.linked) checkPush();
 
 if ('serviceWorker' in navigator){
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js')
