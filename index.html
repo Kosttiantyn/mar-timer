@@ -97,11 +97,21 @@
   .link[aria-pressed="true"]{color:var(--amber)}
   #scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .22s;z-index:8}
   #scrim.on{opacity:1;pointer-events:auto}
-  #panel{position:fixed;left:0;right:0;bottom:0;z-index:9;max-width:560px;margin:0 auto;background:#1e1915;
+  #panel,#about{position:fixed;left:0;right:0;bottom:0;z-index:9;max-width:560px;margin:0 auto;background:#1e1915;
          border-top:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:0 -18px 50px rgba(0,0,0,.45);
          padding:8px 16px max(18px,env(safe-area-inset-bottom));max-height:80dvh;overflow-y:auto;
          -webkit-overflow-scrolling:touch;transform:translateY(102%);transition:transform .26s cubic-bezier(.3,.8,.3,1)}
-  #panel.open{transform:translateY(0)}
+  #panel.open,#about.open{transform:translateY(0)}
+  #about p{margin:0 0 12px;font-size:14px;line-height:1.5;color:var(--text)}
+  #about .q{font-weight:650;color:var(--amber)}
+  #about .go{display:block;text-align:center;text-decoration:none;font-size:15px;font-weight:650;padding:13px;margin:4px 0 12px;
+             border-radius:14px;color:var(--amber);background:var(--amber-soft);border:1px solid rgba(226,164,84,.45)}
+  #scrim2{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .22s;z-index:10}
+  #scrim2.on{opacity:1;pointer-events:auto}
+  #editCard{position:fixed;left:16px;right:16px;top:50%;z-index:11;max-width:420px;margin:0 auto;background:#1e1915;
+            border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding:16px;
+            transform:translateY(-50%);opacity:0;pointer-events:none;transition:opacity .22s}
+  #editCard.open{opacity:1;pointer-events:auto}
   .grab{width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.22);margin:4px auto 14px}
   .sheetTitle{font-size:15px;font-weight:650;margin:0 0 12px;padding-left:2px}
   .rowlist{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}
@@ -156,23 +166,40 @@
   <div class="bar">
     <button class="link" id="tglPanel" aria-pressed="false">Налаштувати</button>
     <button class="link" id="resetAll">Нова сесія</button>
+    <button class="link" id="tglAbout">Мені не все-одно</button>
   </div>
+</div>
 
-  <div id="panel" role="dialog" aria-label="Налаштування">
-    <div class="grab"></div>
-    <p class="sheetTitle">Час проливів</p>
-    <div class="rowlist" id="editRows"></div>
-    <button class="wide" id="addPour">+ додати пролив</button>
-    <div class="toggles">
-      <button class="tg" id="tgRinse" aria-pressed="false"><span>Промивка перед першим проливом</span><span class="sw"></span></button>
-      <button class="tg" id="tgSound" aria-pressed="true"><span>Звук сигналу</span><span class="sw"></span></button>
-      <button class="tg" id="tgAwake" aria-pressed="true"><span>Не гасити екран</span><span class="sw"></span></button>
-      <button class="wide" id="testSound" style="margin:4px 0 0">Перевірити звук</button>
-      <button class="wide" id="restore" style="margin:4px 0 0">Повернути стандартний час</button>
-    </div>
-    <p class="note">Час підібрано під ґунфу-ча: ~5 г на 100 мл. Тисни «−/+» щоб підігнати під свій смак — зміни збережуться на цьому пристрої.</p>
-    <button class="wide" id="closePanel" style="border-style:solid;color:var(--text);margin-bottom:0">Готово</button>
+<div id="panel" role="dialog" aria-label="Налаштування">
+  <div class="grab"></div>
+  <div class="toggles">
+    <button class="tg" id="tgRinse" aria-pressed="false"><span>Промивка перед першим проливом</span><span class="sw"></span></button>
+    <button class="tg" id="tgSound" aria-pressed="true"><span>Звук сигналу</span><span class="sw"></span></button>
+    <button class="tg" id="tgAwake" aria-pressed="true"><span>Не гасити екран</span><span class="sw"></span></button>
+    <button class="wide" id="testSound" style="margin:4px 0 0">Перевірити звук</button>
   </div>
+  <p class="note">Час підібрано під ґунфу-ча: ~5 г на 100 мл. Під час сесії торкнись поточного пролива на стрічці, щоб поправити його час.</p>
+  <button class="wide" id="closePanel" style="border-style:solid;color:var(--text);margin-bottom:0">Готово</button>
+</div>
+
+<div id="about" role="dialog" aria-label="Мені не все-одно">
+  <div class="grab"></div>
+  <p class="sheetTitle">Мені не все-одно</p>
+  <p>Ця історія почалася з «третього простору» — таймер Mary Time увібрав у себе ім’я та настрій першої зустрічі з культурою чаювання, собою та самою Марусею. З тієї паузи виросла більша ідея: перетворити звичайне чаювання на місток між людьми й почуттями, де є особливе місце для знайомств, тиші, підтримки та щирого діалогу.</p>
+  <p>Поки що Mary Time — простий і надійний таймер для твоїх чаювань. Але ми вже працюємо над тим, аби кожна така пауза стала не лише зручною, а й по-справжньому унікальною.</p>
+  <p>Твій особистий досвід допоможе втілити цей задум. Будемо раді познайомитися ближче — поділися своєю історією чаювання та ідеями щодо застосунку за посиланням.</p>
+  <a class="go" href="https://t.me/MaryTimeTeaBot?start=mary" target="_blank" rel="noopener">Познайомитися в Telegram</a>
+  <button class="wide" id="closeAbout" style="border-style:solid;color:var(--text);margin-bottom:0">Готово</button>
+</div>
+
+<div id="scrim2"></div>
+<div id="editCard" role="dialog" aria-label="Час пролива">
+  <p class="sheetTitle" id="ecTitle">Пролив</p>
+  <div class="row"><span class="lbl">Час</span><span class="val" id="ecVal"></span>
+    <button class="adj" data-act="minus">−</button>
+    <button class="adj" data-act="plus">+</button>
+    <button class="adj del" data-act="del">✕</button></div>
+  <button class="wide" id="ecClose" style="margin:12px 0 0">Готово</button>
 </div>
 
 <script>
@@ -199,12 +226,13 @@ function save(){ try { localStorage.setItem(KEY, JSON.stringify(store)); } catch
 const S = {
   preset: PRESETS.find(p => p.id === store.last) ? store.last : 'shu',
   i: 0, phase: 'idle', endAt: 0, remain: 0, done: new Set(),
-  sessionStart: null, lastTick: -1
+  sessionStart: null, lastTick: -1,
+  edits: {}   // правки часу по чаях: лише в пам'яті, до закриття застосунку
 };
 
 const el = (id) => document.getElementById(id);
 const preset = () => PRESETS.find(p => p.id === S.preset);
-const pours  = () => (store.overrides[S.preset] || preset().pours).slice();
+const pours  = () => (S.edits[S.preset] || store.overrides[S.preset] || preset().pours).slice();
 const rinseOn = () => !!store.rinse[S.preset];
 
 function steps(){
@@ -284,19 +312,11 @@ function renderSteps(){
     '<button class="step" data-i="' + n + '" data-state="' +
     (n === S.i ? 'cur' : (S.done.has(n) ? 'done' : 'todo')) + '">' +
     '<div class="n">' + (s.short === 'П' ? 'ПРОМ' : s.short) + '</div><div class="t">' + human(s.sec) + '</div></button>'
-  ).join('');
+  ).join('') + '<button class="step" data-add="1" aria-label="Додати пролив"><div class="n">&nbsp;</div><div class="t">+</div></button>';
   const act = el('steps').querySelector('[data-state="cur"]');
   if (act) act.scrollIntoView({ block:'nearest', inline:'center', behavior:'smooth' });
 }
 function renderEditor(){
-  const p = pours();
-  el('editRows').innerHTML = p.map((s, n) =>
-    '<div class="row"><span class="lbl">Пролив ' + (n+1) + '</span>' +
-    '<span class="val">' + human(s) + '</span>' +
-    '<button class="adj" data-act="minus" data-n="' + n + '">−</button>' +
-    '<button class="adj" data-act="plus" data-n="' + n + '">+</button>' +
-    '<button class="adj del" data-act="del" data-n="' + n + '">✕</button></div>'
-  ).join('');
   el('tgRinse').setAttribute('aria-pressed', String(rinseOn()));
   el('tgSound').setAttribute('aria-pressed', String(!!store.sound));
   el('tgAwake').setAttribute('aria-pressed', String(!!store.awake));
@@ -371,7 +391,7 @@ function goTo(n){
   S.remain = 0; S.phase = 'idle'; wake(false); renderSteps();
 }
 function hardReset(){
-  S.i = 0; S.remain = 0; S.phase = 'idle'; S.done.clear(); S.sessionStart = null;
+  S.i = 0; S.remain = 0; S.phase = 'idle'; S.done.clear(); S.sessionStart = null; editCard(false);
   wake(false); renderSteps();
 }
 
@@ -381,7 +401,7 @@ el('dial').addEventListener('click', () => {
   else if (S.phase === 'done'){ advance(); start(); }
   else start();
 });
-el('resetAll').addEventListener('click', hardReset);
+el('resetAll').addEventListener('click', () => { S.edits = {}; hardReset(); });
 
 el('teas').addEventListener('click', (e) => {
   const b = e.target.closest('.tea'); if (!b) return;
@@ -390,35 +410,69 @@ el('teas').addEventListener('click', (e) => {
 });
 el('steps').addEventListener('click', (e) => {
   const b = e.target.closest('.step'); if (!b) return;
-  goTo(+b.dataset.i);
+  if (b.dataset.add){ addPour(); return; }
+  const n = +b.dataset.i;
+  if (n === S.i){
+    if (S.phase !== 'running' && pourIdx() >= 0) editCard(true);
+    return;
+  }
+  goTo(n);
 });
 function sheet(open){
+  if (open) aboutSheet(false);
   el('panel').classList.toggle('open', open);
   el('scrim').classList.toggle('on', open);
   el('tglPanel').setAttribute('aria-pressed', String(open));
 }
+function aboutSheet(open){
+  if (open) sheet(false);
+  el('about').classList.toggle('open', open);
+  el('scrim').classList.toggle('on', open);
+}
 el('tglPanel').addEventListener('click', () => sheet(!el('panel').classList.contains('open')));
-el('scrim').addEventListener('click', () => sheet(false));
+el('scrim').addEventListener('click', () => { sheet(false); aboutSheet(false); });
+el('tglAbout').addEventListener('click', () => aboutSheet(!el('about').classList.contains('open')));
+el('closeAbout').addEventListener('click', () => aboutSheet(false));
 el('closePanel').addEventListener('click', () => sheet(false));
-el('editRows').addEventListener('click', (e) => {
+/* ---------- правка часу в межах сесії ---------- */
+const pourIdx = () => S.i - (rinseOn() ? 1 : 0);   // індекс у pours(); -1 — промивка
+function editCard(open){
+  if (open){ renderCard(); }
+  el('editCard').classList.toggle('open', open);
+  el('scrim2').classList.toggle('on', open);
+}
+function renderCard(){
+  const n = pourIdx(); if (n < 0) return;
+  el('ecTitle').textContent = 'Пролив ' + (n + 1);
+  el('ecVal').textContent = human(pours()[n]);
+}
+function addPour(){
+  const p = pours(); const last = p[p.length - 1] || 20;
+  p.push(Math.min(900, last + (last >= 60 ? 30 : 10)));
+  S.edits[S.preset] = p; renderSteps();
+}
+el('editCard').addEventListener('click', (e) => {
   const b = e.target.closest('.adj'); if (!b) return;
-  const n = +b.dataset.n, p = pours();
+  const n = pourIdx(), p = pours(); if (n < 0) return;
   const stepSize = p[n] >= 60 ? 15 : 5;
   if (b.dataset.act === 'plus')  p[n] = Math.min(900, p[n] + stepSize);
   if (b.dataset.act === 'minus') p[n] = Math.max(3, p[n] - stepSize);
-  if (b.dataset.act === 'del'){ if (p.length <= 1) return; p.splice(n, 1); }
-  store.overrides[S.preset] = p; save();
-  if (S.i >= steps().length) S.i = steps().length - 1;
-  S.remain = 0; renderEditor(); renderSteps(); 
+  if (b.dataset.act === 'del'){
+    if (p.length <= 1) return;
+    p.splice(n, 1);
+    const old = [...S.done]; S.done.clear();
+    old.forEach(k => { if (k < S.i) S.done.add(k); else if (k > S.i) S.done.add(k - 1); });
+    S.edits[S.preset] = p;
+    if (S.i >= steps().length) S.i = steps().length - 1;
+    S.remain = 0; S.phase = 'idle'; wake(false);
+    editCard(false); renderSteps(); return;
+  }
+  S.edits[S.preset] = p; S.remain = 0;
+  if (S.phase === 'done') S.phase = 'idle';
+  renderCard(); renderSteps();
 });
-el('addPour').addEventListener('click', () => {
-  const p = pours(); const last = p[p.length - 1] || 20;
-  p.push(Math.min(900, last + (last >= 60 ? 30 : 10)));
-  store.overrides[S.preset] = p; save(); renderEditor(); renderSteps();
-});
-el('restore').addEventListener('click', () => {
-  delete store.overrides[S.preset]; save(); hardReset(); renderEditor();
-});
+el('scrim2').addEventListener('click', () => editCard(false));
+el('ecClose').addEventListener('click', () => editCard(false));
 el('tgRinse').addEventListener('click', () => {
   store.rinse[S.preset] = !rinseOn(); save(); hardReset(); renderEditor();
 });
@@ -431,7 +485,7 @@ el('tgAwake').addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.code === 'Escape') sheet(false);
+  if (e.code === 'Escape'){ sheet(false); aboutSheet(false); editCard(false); }
   if (e.code === 'Space'){ e.preventDefault(); el('dial').click(); }
   if (e.code === 'ArrowRight') goTo(S.i + 1);
   if (e.code === 'ArrowLeft')  goTo(S.i - 1);
